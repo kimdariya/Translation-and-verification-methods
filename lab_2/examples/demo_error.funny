@@ -1,0 +1,9 @@
+function f(x) returns r requires x > 0 ensures r > 0 {
+    assert x > 0;
+    r = ;
+    if (r > 0) {
+        assume true;
+    } else {
+        r = 0;
+    }
+}

@@ -1,0 +1,47 @@
+program       := funcdef+ EOF
+
+funcdef       := 'function' IDENT '(' params? ')' 'returns' IDENT
+                 ('requires' expr)? ('ensures' expr)?
+                 block
+
+params        := IDENT (',' IDENT)*
+
+block         := '{' stmt* '}'
+
+stmt          := assign ';'
+               | 'if' '(' expr ')' stmt ('else' stmt)?
+               | 'while' '(' expr ')' stmt
+               | 'assert' expr ';'
+               | 'assume'  expr ';'
+               | 'return' expr? ';'
+               | block
+
+assign        := lvalue '=' expr
+lvalue        := IDENT
+               | IDENT '[' expr ']'
+
+expr          := or_expr
+or_expr       := and_expr ( ('or' | '||') and_expr )*
+and_expr      := eq_expr  ( ('and' | '&&') eq_expr  )*
+eq_expr       := rel_expr ( ('==' | '!=') rel_expr )*
+rel_expr      := add_expr ( ('<' | '<=' | '>' | '>=') add_expr )*
+add_expr      := mul_expr ( ('+' | '-') mul_expr )*
+mul_expr      := unary    ( ('*' | '/') unary    )*
+unary         := ('-' | '!' | 'not') unary | postfix
+postfix       := primary ( '[' expr ']' )*
+primary       := INT
+               | 'true' | 'false'
+               | IDENT ( '(' args? ')' )?
+               | '(' expr ')'
+args          := expr (',' expr)*
+
+Приоритеты: or/|| < and/&& < ==/!= < </<=/>/>= < +/- < */ < унарные.
+Все бинарные операторы — левоассоциативные.
+Унарные — правоассоциативные.
+Для совместимости с токенами HW1 логические слова `or`, `and`, `not` и
+литералы `true`, `false` распознаются парсером по значению токена `IDENT`.
+Пустая программа недопустима.
+
+Отклонение от P03/P04: типы в сигнатуре (x:int, returns r:int) не
+поддерживаются, так как лексер HW1 не содержит токена ':'. Используется
+форма 'function f(x) returns r { ... }'.
