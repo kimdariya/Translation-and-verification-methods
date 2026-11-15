@@ -1,0 +1,6 @@
+func f() -> int {
+    var r: int = y;
+    var x: bool = 1;
+    if (x) { r = true; }
+    return r;
+}

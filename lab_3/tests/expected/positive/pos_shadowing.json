@@ -1,0 +1,105 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "VarDecl",
+      "name": "x",
+      "declared_type": "int",
+      "type": "int",
+      "span": "1:1",
+      "init": {
+        "node": "IntLit",
+        "value": 1,
+        "type": "int",
+        "span": "1:14"
+      }
+    },
+    {
+      "node": "Block",
+      "span": "2:1",
+      "stmts": [
+        {
+          "node": "VarDecl",
+          "name": "x",
+          "declared_type": "bool",
+          "type": "bool",
+          "span": "3:5",
+          "init": {
+            "node": "BoolLit",
+            "value": true,
+            "type": "bool",
+            "span": "3:19"
+          }
+        },
+        {
+          "node": "VarDecl",
+          "name": "y",
+          "declared_type": "bool",
+          "type": "bool",
+          "span": "4:5",
+          "init": {
+            "node": "UnaryOp",
+            "op": "!",
+            "type": "bool",
+            "span": "4:19",
+            "operand": {
+              "node": "VarRef",
+              "name": "x",
+              "type": "bool",
+              "span": "4:20"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "node": "FuncDecl",
+      "name": "f",
+      "params": [
+        {
+          "name": "n",
+          "type": "int",
+          "span": "6:8"
+        }
+      ],
+      "ret": "int",
+      "type": "(int) -> int",
+      "span": "6:1",
+      "body": {
+        "node": "Block",
+        "span": "6:23",
+        "stmts": [
+          {
+            "node": "Block",
+            "span": "7:5",
+            "stmts": [
+              {
+                "node": "VarDecl",
+                "name": "n",
+                "declared_type": "string",
+                "type": "string",
+                "span": "8:9",
+                "init": {
+                  "node": "StringLit",
+                  "value": "inner",
+                  "type": "string",
+                  "span": "8:25"
+                }
+              }
+            ]
+          },
+          {
+            "node": "Return",
+            "span": "10:5",
+            "value": {
+              "node": "VarRef",
+              "name": "n",
+              "type": "int",
+              "span": "10:12"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

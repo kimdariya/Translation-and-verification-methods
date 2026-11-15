@@ -1,0 +1,214 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "FuncDecl",
+      "name": "is_even",
+      "params": [
+        {
+          "name": "n",
+          "type": "int",
+          "span": "1:14"
+        }
+      ],
+      "ret": "bool",
+      "type": "(int) -> bool",
+      "span": "1:1",
+      "body": {
+        "node": "Block",
+        "span": "1:30",
+        "stmts": [
+          {
+            "node": "If",
+            "span": "2:5",
+            "cond": {
+              "node": "BinOp",
+              "op": "==",
+              "type": "bool",
+              "span": "2:11",
+              "left": {
+                "node": "VarRef",
+                "name": "n",
+                "type": "int",
+                "span": "2:9"
+              },
+              "right": {
+                "node": "IntLit",
+                "value": 0,
+                "type": "int",
+                "span": "2:14"
+              }
+            },
+            "then": {
+              "node": "Block",
+              "span": "2:17",
+              "stmts": [
+                {
+                  "node": "Return",
+                  "span": "2:19",
+                  "value": {
+                    "node": "BoolLit",
+                    "value": true,
+                    "type": "bool",
+                    "span": "2:26"
+                  }
+                }
+              ]
+            },
+            "else": {
+              "node": "Block",
+              "span": "2:39",
+              "stmts": [
+                {
+                  "node": "Return",
+                  "span": "2:41",
+                  "value": {
+                    "node": "Call",
+                    "name": "is_odd",
+                    "type": "bool",
+                    "span": "2:48",
+                    "args": [
+                      {
+                        "node": "BinOp",
+                        "op": "-",
+                        "type": "int",
+                        "span": "2:57",
+                        "left": {
+                          "node": "VarRef",
+                          "name": "n",
+                          "type": "int",
+                          "span": "2:55"
+                        },
+                        "right": {
+                          "node": "IntLit",
+                          "value": 1,
+                          "type": "int",
+                          "span": "2:59"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "is_odd",
+      "params": [
+        {
+          "name": "n",
+          "type": "int",
+          "span": "4:13"
+        }
+      ],
+      "ret": "bool",
+      "type": "(int) -> bool",
+      "span": "4:1",
+      "body": {
+        "node": "Block",
+        "span": "4:29",
+        "stmts": [
+          {
+            "node": "If",
+            "span": "5:5",
+            "cond": {
+              "node": "BinOp",
+              "op": "==",
+              "type": "bool",
+              "span": "5:11",
+              "left": {
+                "node": "VarRef",
+                "name": "n",
+                "type": "int",
+                "span": "5:9"
+              },
+              "right": {
+                "node": "IntLit",
+                "value": 0,
+                "type": "int",
+                "span": "5:14"
+              }
+            },
+            "then": {
+              "node": "Block",
+              "span": "5:17",
+              "stmts": [
+                {
+                  "node": "Return",
+                  "span": "5:19",
+                  "value": {
+                    "node": "BoolLit",
+                    "value": false,
+                    "type": "bool",
+                    "span": "5:26"
+                  }
+                }
+              ]
+            },
+            "else": {
+              "node": "Block",
+              "span": "5:40",
+              "stmts": [
+                {
+                  "node": "Return",
+                  "span": "5:42",
+                  "value": {
+                    "node": "Call",
+                    "name": "is_even",
+                    "type": "bool",
+                    "span": "5:49",
+                    "args": [
+                      {
+                        "node": "BinOp",
+                        "op": "-",
+                        "type": "int",
+                        "span": "5:59",
+                        "left": {
+                          "node": "VarRef",
+                          "name": "n",
+                          "type": "int",
+                          "span": "5:57"
+                        },
+                        "right": {
+                          "node": "IntLit",
+                          "value": 1,
+                          "type": "int",
+                          "span": "5:61"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "r",
+      "declared_type": "bool",
+      "type": "bool",
+      "span": "7:1",
+      "init": {
+        "node": "Call",
+        "name": "is_even",
+        "type": "bool",
+        "span": "7:15",
+        "args": [
+          {
+            "node": "IntLit",
+            "value": 10,
+            "type": "int",
+            "span": "7:23"
+          }
+        ]
+      }
+    }
+  ]
+}

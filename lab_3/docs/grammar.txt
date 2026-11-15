@@ -1,0 +1,18 @@
+program   → (func_decl | stmt)*
+func_decl → "func" ID "(" params? ")" "->" type block
+params    → param ("," param)*
+param     → ID ":" type
+type      → "int" | "bool" | "string" | "void"
+block     → "{" stmt* "}"
+stmt      → "var" ID (":" type)? ("=" expr)? ";"
+          | ID "=" expr ";"
+          | "return" expr? ";"
+          | "if" "(" expr ")" stmt ("else" stmt)?
+          | "while" "(" expr ")" stmt
+          | block
+          | expr ";"
+expr      → or ;  or → and ("||" and)* ;  and → eq ("&&" eq)*
+eq        → cmp (("=="|"!=") cmp)* ;  cmp → add (("<"|">"|"<="|">=") add)*
+add       → mul (("+"|"-") mul)* ;  mul → unary (("*"|"/") unary)*
+unary     → ("-"|"!") unary | primary
+primary   → INT | STRING | "true" | "false" | ID | ID "(" args? ")" | "(" expr ")"

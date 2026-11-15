@@ -1,0 +1,5 @@
+var a: int = 1 + 2 * 3 - 4 / 2;
+var b: int = -a;
+var c: int = (a + b) * 2;
+var s: string = "hello";
+var ok: bool = a < c;

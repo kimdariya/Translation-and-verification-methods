@@ -1,0 +1,12 @@
+func f(x: int) -> int {
+    var y: int = x + 1;
+    if (y > 0) {
+        var z: int = y * 2;
+        y = z;
+    }
+    {
+        var w: int = y;
+        y = w + 1;
+    }
+    return y;
+}

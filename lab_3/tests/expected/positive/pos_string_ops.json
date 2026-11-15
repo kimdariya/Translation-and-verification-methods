@@ -1,0 +1,80 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "VarDecl",
+      "name": "a",
+      "declared_type": "string",
+      "type": "string",
+      "span": "1:1",
+      "init": {
+        "node": "BinOp",
+        "op": "+",
+        "type": "string",
+        "span": "1:22",
+        "left": {
+          "node": "StringLit",
+          "value": "ab",
+          "type": "string",
+          "span": "1:17"
+        },
+        "right": {
+          "node": "StringLit",
+          "value": "cd",
+          "type": "string",
+          "span": "1:24"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "lt",
+      "declared_type": "bool",
+      "type": "bool",
+      "span": "2:1",
+      "init": {
+        "node": "BinOp",
+        "op": "<",
+        "type": "bool",
+        "span": "2:20",
+        "left": {
+          "node": "StringLit",
+          "value": "a",
+          "type": "string",
+          "span": "2:16"
+        },
+        "right": {
+          "node": "StringLit",
+          "value": "b",
+          "type": "string",
+          "span": "2:22"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "eq",
+      "declared_type": "bool",
+      "type": "bool",
+      "span": "3:1",
+      "init": {
+        "node": "BinOp",
+        "op": "!=",
+        "type": "bool",
+        "span": "3:18",
+        "left": {
+          "node": "VarRef",
+          "name": "a",
+          "type": "string",
+          "span": "3:16"
+        },
+        "right": {
+          "node": "StringLit",
+          "value": "x",
+          "type": "string",
+          "span": "3:21"
+        }
+      }
+    }
+  ]
+}

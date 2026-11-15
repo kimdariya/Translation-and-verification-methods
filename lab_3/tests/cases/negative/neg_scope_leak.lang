@@ -1,0 +1,4 @@
+func f() -> int {
+    if (true) { var z: int = 1; }
+    return z;
+}

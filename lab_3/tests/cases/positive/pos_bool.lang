@@ -1,0 +1,7 @@
+var t: bool = true;
+var f: bool = false;
+var r1: bool = t && !f;
+var r2: bool = t || f;
+var r3: bool = (1 < 2) == (3 >= 3);
+var r4: bool = 1 != 2;
+var r5: bool = "a" == "a";

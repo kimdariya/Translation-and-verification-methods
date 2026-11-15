@@ -1,0 +1,3 @@
+var a: string = "ab" + "cd";
+var lt: bool = "a" < "b";
+var eq: bool = a != "x";

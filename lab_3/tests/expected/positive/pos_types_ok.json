@@ -1,0 +1,160 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "VarDecl",
+      "name": "a",
+      "declared_type": "int",
+      "type": "int",
+      "span": "1:1",
+      "init": {
+        "node": "BinOp",
+        "op": "-",
+        "type": "int",
+        "span": "1:24",
+        "left": {
+          "node": "BinOp",
+          "op": "+",
+          "type": "int",
+          "span": "1:16",
+          "left": {
+            "node": "IntLit",
+            "value": 1,
+            "type": "int",
+            "span": "1:14"
+          },
+          "right": {
+            "node": "BinOp",
+            "op": "*",
+            "type": "int",
+            "span": "1:20",
+            "left": {
+              "node": "IntLit",
+              "value": 2,
+              "type": "int",
+              "span": "1:18"
+            },
+            "right": {
+              "node": "IntLit",
+              "value": 3,
+              "type": "int",
+              "span": "1:22"
+            }
+          }
+        },
+        "right": {
+          "node": "BinOp",
+          "op": "/",
+          "type": "int",
+          "span": "1:28",
+          "left": {
+            "node": "IntLit",
+            "value": 4,
+            "type": "int",
+            "span": "1:26"
+          },
+          "right": {
+            "node": "IntLit",
+            "value": 2,
+            "type": "int",
+            "span": "1:30"
+          }
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "b",
+      "declared_type": "int",
+      "type": "int",
+      "span": "2:1",
+      "init": {
+        "node": "UnaryOp",
+        "op": "-",
+        "type": "int",
+        "span": "2:14",
+        "operand": {
+          "node": "VarRef",
+          "name": "a",
+          "type": "int",
+          "span": "2:15"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "c",
+      "declared_type": "int",
+      "type": "int",
+      "span": "3:1",
+      "init": {
+        "node": "BinOp",
+        "op": "*",
+        "type": "int",
+        "span": "3:22",
+        "left": {
+          "node": "BinOp",
+          "op": "+",
+          "type": "int",
+          "span": "3:17",
+          "left": {
+            "node": "VarRef",
+            "name": "a",
+            "type": "int",
+            "span": "3:15"
+          },
+          "right": {
+            "node": "VarRef",
+            "name": "b",
+            "type": "int",
+            "span": "3:19"
+          }
+        },
+        "right": {
+          "node": "IntLit",
+          "value": 2,
+          "type": "int",
+          "span": "3:24"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "s",
+      "declared_type": "string",
+      "type": "string",
+      "span": "4:1",
+      "init": {
+        "node": "StringLit",
+        "value": "hello",
+        "type": "string",
+        "span": "4:17"
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "ok",
+      "declared_type": "bool",
+      "type": "bool",
+      "span": "5:1",
+      "init": {
+        "node": "BinOp",
+        "op": "<",
+        "type": "bool",
+        "span": "5:18",
+        "left": {
+          "node": "VarRef",
+          "name": "a",
+          "type": "int",
+          "span": "5:16"
+        },
+        "right": {
+          "node": "VarRef",
+          "name": "c",
+          "type": "int",
+          "span": "5:20"
+        }
+      }
+    }
+  ]
+}

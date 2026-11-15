@@ -1,0 +1,2 @@
+func f(a: int, a: int) -> int { return a; }
+func g(a: int) -> int { var a: int = 1; return a; }

@@ -1,0 +1,129 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "FuncDecl",
+      "name": "sign",
+      "params": [
+        {
+          "name": "n",
+          "type": "int",
+          "span": "1:11"
+        }
+      ],
+      "ret": "int",
+      "type": "(int) -> int",
+      "span": "1:1",
+      "body": {
+        "node": "Block",
+        "span": "1:26",
+        "stmts": [
+          {
+            "node": "If",
+            "span": "2:5",
+            "cond": {
+              "node": "BinOp",
+              "op": ">",
+              "type": "bool",
+              "span": "2:11",
+              "left": {
+                "node": "VarRef",
+                "name": "n",
+                "type": "int",
+                "span": "2:9"
+              },
+              "right": {
+                "node": "IntLit",
+                "value": 0,
+                "type": "int",
+                "span": "2:13"
+              }
+            },
+            "then": {
+              "node": "Block",
+              "span": "2:16",
+              "stmts": [
+                {
+                  "node": "Return",
+                  "span": "2:18",
+                  "value": {
+                    "node": "IntLit",
+                    "value": 1,
+                    "type": "int",
+                    "span": "2:25"
+                  }
+                }
+              ]
+            },
+            "else": {
+              "node": "If",
+              "span": "3:10",
+              "cond": {
+                "node": "BinOp",
+                "op": "<",
+                "type": "bool",
+                "span": "3:16",
+                "left": {
+                  "node": "VarRef",
+                  "name": "n",
+                  "type": "int",
+                  "span": "3:14"
+                },
+                "right": {
+                  "node": "IntLit",
+                  "value": 0,
+                  "type": "int",
+                  "span": "3:18"
+                }
+              },
+              "then": {
+                "node": "Block",
+                "span": "3:21",
+                "stmts": [
+                  {
+                    "node": "Return",
+                    "span": "3:23",
+                    "value": {
+                      "node": "BinOp",
+                      "op": "-",
+                      "type": "int",
+                      "span": "3:32",
+                      "left": {
+                        "node": "IntLit",
+                        "value": 0,
+                        "type": "int",
+                        "span": "3:30"
+                      },
+                      "right": {
+                        "node": "IntLit",
+                        "value": 1,
+                        "type": "int",
+                        "span": "3:34"
+                      }
+                    }
+                  }
+                ]
+              },
+              "else": {
+                "node": "Block",
+                "span": "4:10",
+                "stmts": [
+                  {
+                    "node": "Return",
+                    "span": "4:12",
+                    "value": {
+                      "node": "IntLit",
+                      "value": 0,
+                      "type": "int",
+                      "span": "4:19"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

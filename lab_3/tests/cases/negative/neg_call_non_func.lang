@@ -1,0 +1,2 @@
+var x: int = 1;
+var y: int = x(1);

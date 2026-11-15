@@ -1,0 +1,11 @@
+var x: int = 1;
+{
+    var x: bool = true;
+    var y: bool = !x;
+}
+func f(n: int) -> int {
+    {
+        var n: string = "inner";
+    }
+    return n;
+}

@@ -1,0 +1,7 @@
+var a: int = 1 + true;
+var b: bool = !1;
+var c: int = -"s";
+var d: bool = 1 && 2;
+var e: bool = 1 == "s";
+var f: string = "a" - "b";
+var g: bool = true < false;

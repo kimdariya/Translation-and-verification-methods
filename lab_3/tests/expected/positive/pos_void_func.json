@@ -1,0 +1,90 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "FuncDecl",
+      "name": "log",
+      "params": [
+        {
+          "name": "msg",
+          "type": "string",
+          "span": "1:10"
+        }
+      ],
+      "ret": "void",
+      "type": "(string) -> void",
+      "span": "1:1",
+      "body": {
+        "node": "Block",
+        "span": "1:31",
+        "stmts": [
+          {
+            "node": "Return",
+            "span": "1:33",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "noop",
+      "params": [],
+      "ret": "void",
+      "type": "() -> void",
+      "span": "2:1",
+      "body": {
+        "node": "Block",
+        "span": "2:21",
+        "stmts": []
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "run",
+      "params": [],
+      "ret": "void",
+      "type": "() -> void",
+      "span": "3:1",
+      "body": {
+        "node": "Block",
+        "span": "3:20",
+        "stmts": [
+          {
+            "node": "Call",
+            "name": "log",
+            "type": "void",
+            "span": "4:5",
+            "args": [
+              {
+                "node": "StringLit",
+                "value": "start",
+                "type": "string",
+                "span": "4:9"
+              }
+            ]
+          },
+          {
+            "node": "Call",
+            "name": "noop",
+            "type": "void",
+            "span": "5:5",
+            "args": []
+          },
+          {
+            "node": "Return",
+            "span": "6:5",
+            "value": null
+          }
+        ]
+      }
+    },
+    {
+      "node": "Call",
+      "name": "run",
+      "type": "void",
+      "span": "8:1",
+      "args": []
+    }
+  ]
+}

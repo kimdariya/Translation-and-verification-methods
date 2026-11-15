@@ -1,0 +1,207 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "VarDecl",
+      "name": "a",
+      "declared_type": null,
+      "type": "int",
+      "span": "1:1",
+      "init": {
+        "node": "IntLit",
+        "value": 42,
+        "type": "int",
+        "span": "1:9"
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "b",
+      "declared_type": null,
+      "type": "int",
+      "span": "2:1",
+      "init": {
+        "node": "BinOp",
+        "op": "+",
+        "type": "int",
+        "span": "2:11",
+        "left": {
+          "node": "VarRef",
+          "name": "a",
+          "type": "int",
+          "span": "2:9"
+        },
+        "right": {
+          "node": "IntLit",
+          "value": 1,
+          "type": "int",
+          "span": "2:13"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "s",
+      "declared_type": null,
+      "type": "string",
+      "span": "3:1",
+      "init": {
+        "node": "BinOp",
+        "op": "+",
+        "type": "string",
+        "span": "3:13",
+        "left": {
+          "node": "StringLit",
+          "value": "x",
+          "type": "string",
+          "span": "3:9"
+        },
+        "right": {
+          "node": "StringLit",
+          "value": "y",
+          "type": "string",
+          "span": "3:15"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "flag",
+      "declared_type": null,
+      "type": "bool",
+      "span": "4:1",
+      "init": {
+        "node": "BinOp",
+        "op": "<",
+        "type": "bool",
+        "span": "4:14",
+        "left": {
+          "node": "VarRef",
+          "name": "a",
+          "type": "int",
+          "span": "4:12"
+        },
+        "right": {
+          "node": "VarRef",
+          "name": "b",
+          "type": "int",
+          "span": "4:16"
+        }
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "late",
+      "declared_type": null,
+      "type": "int",
+      "span": "5:1",
+      "init": null
+    },
+    {
+      "node": "Assign",
+      "name": "late",
+      "type": "int",
+      "span": "6:1",
+      "value": {
+        "node": "IntLit",
+        "value": 5,
+        "type": "int",
+        "span": "6:8"
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "z",
+      "declared_type": "int",
+      "type": "int",
+      "span": "7:1",
+      "init": {
+        "node": "BinOp",
+        "op": "+",
+        "type": "int",
+        "span": "7:19",
+        "left": {
+          "node": "VarRef",
+          "name": "late",
+          "type": "int",
+          "span": "7:14"
+        },
+        "right": {
+          "node": "IntLit",
+          "value": 1,
+          "type": "int",
+          "span": "7:21"
+        }
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "f",
+      "params": [],
+      "ret": "int",
+      "type": "() -> int",
+      "span": "8:1",
+      "body": {
+        "node": "Block",
+        "span": "8:17",
+        "stmts": [
+          {
+            "node": "VarDecl",
+            "name": "k",
+            "declared_type": null,
+            "type": "int",
+            "span": "9:5",
+            "init": {
+              "node": "IntLit",
+              "value": 7,
+              "type": "int",
+              "span": "9:13"
+            }
+          },
+          {
+            "node": "VarDecl",
+            "name": "m",
+            "declared_type": null,
+            "type": "int",
+            "span": "10:5",
+            "init": null
+          },
+          {
+            "node": "Assign",
+            "name": "m",
+            "type": "int",
+            "span": "11:5",
+            "value": {
+              "node": "BinOp",
+              "op": "*",
+              "type": "int",
+              "span": "11:11",
+              "left": {
+                "node": "VarRef",
+                "name": "k",
+                "type": "int",
+                "span": "11:9"
+              },
+              "right": {
+                "node": "IntLit",
+                "value": 2,
+                "type": "int",
+                "span": "11:13"
+              }
+            }
+          },
+          {
+            "node": "Return",
+            "span": "12:5",
+            "value": {
+              "node": "VarRef",
+              "name": "m",
+              "type": "int",
+              "span": "12:12"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

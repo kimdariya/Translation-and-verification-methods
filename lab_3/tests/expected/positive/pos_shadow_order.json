@@ -1,0 +1,50 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "VarDecl",
+      "name": "x",
+      "declared_type": "int",
+      "type": "int",
+      "span": "1:1",
+      "init": {
+        "node": "IntLit",
+        "value": 1,
+        "type": "int",
+        "span": "1:14"
+      }
+    },
+    {
+      "node": "Block",
+      "span": "2:1",
+      "stmts": [
+        {
+          "node": "VarDecl",
+          "name": "y",
+          "declared_type": "int",
+          "type": "int",
+          "span": "3:5",
+          "init": {
+            "node": "VarRef",
+            "name": "x",
+            "type": "int",
+            "span": "3:18"
+          }
+        },
+        {
+          "node": "VarDecl",
+          "name": "x",
+          "declared_type": "bool",
+          "type": "bool",
+          "span": "4:5",
+          "init": {
+            "node": "BoolLit",
+            "value": true,
+            "type": "bool",
+            "span": "4:19"
+          }
+        }
+      ]
+    }
+  ]
+}

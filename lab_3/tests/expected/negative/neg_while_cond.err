@@ -1,0 +1,1 @@
+1:8: error[E003]: условие while: ожидался bool, получен string

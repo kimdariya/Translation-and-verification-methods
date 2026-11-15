@@ -1,0 +1,5 @@
+func p() -> void { return; }
+var x: int = p();
+var y = p();
+func q() -> void { return 1; }
+func r() -> int { return; }

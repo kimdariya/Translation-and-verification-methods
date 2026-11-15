@@ -1,0 +1,4 @@
+foo(1);
+func g(a: int) -> int { return a; }
+g(true);
+g(1, 2);

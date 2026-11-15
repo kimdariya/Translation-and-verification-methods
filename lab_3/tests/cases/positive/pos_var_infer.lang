@@ -1,0 +1,13 @@
+var a = 42;
+var b = a + 1;
+var s = "x" + "y";
+var flag = a < b;
+var late;
+late = 5;
+var z: int = late + 1;
+func f() -> int {
+    var k = 7;
+    var m;
+    m = k * 2;
+    return m;
+}

@@ -1,0 +1,219 @@
+{
+  "node": "Program",
+  "decls": [
+    {
+      "node": "FuncDecl",
+      "name": "add",
+      "params": [
+        {
+          "name": "a",
+          "type": "int",
+          "span": "1:10"
+        },
+        {
+          "name": "b",
+          "type": "int",
+          "span": "1:18"
+        }
+      ],
+      "ret": "int",
+      "type": "(int, int) -> int",
+      "span": "1:1",
+      "body": {
+        "node": "Block",
+        "span": "1:33",
+        "stmts": [
+          {
+            "node": "Return",
+            "span": "1:35",
+            "value": {
+              "node": "BinOp",
+              "op": "+",
+              "type": "int",
+              "span": "1:44",
+              "left": {
+                "node": "VarRef",
+                "name": "a",
+                "type": "int",
+                "span": "1:42"
+              },
+              "right": {
+                "node": "VarRef",
+                "name": "b",
+                "type": "int",
+                "span": "1:46"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "greet",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "span": "2:12"
+        }
+      ],
+      "ret": "string",
+      "type": "(string) -> string",
+      "span": "2:1",
+      "body": {
+        "node": "Block",
+        "span": "2:36",
+        "stmts": [
+          {
+            "node": "Return",
+            "span": "2:38",
+            "value": {
+              "node": "BinOp",
+              "op": "+",
+              "type": "string",
+              "span": "2:51",
+              "left": {
+                "node": "StringLit",
+                "value": "hi ",
+                "type": "string",
+                "span": "2:45"
+              },
+              "right": {
+                "node": "VarRef",
+                "name": "name",
+                "type": "string",
+                "span": "2:53"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "node": "FuncDecl",
+      "name": "is_pos",
+      "params": [
+        {
+          "name": "n",
+          "type": "int",
+          "span": "3:13"
+        }
+      ],
+      "ret": "bool",
+      "type": "(int) -> bool",
+      "span": "3:1",
+      "body": {
+        "node": "Block",
+        "span": "3:29",
+        "stmts": [
+          {
+            "node": "Return",
+            "span": "3:31",
+            "value": {
+              "node": "BinOp",
+              "op": ">",
+              "type": "bool",
+              "span": "3:40",
+              "left": {
+                "node": "VarRef",
+                "name": "n",
+                "type": "int",
+                "span": "3:38"
+              },
+              "right": {
+                "node": "IntLit",
+                "value": 0,
+                "type": "int",
+                "span": "3:42"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "x",
+      "declared_type": "int",
+      "type": "int",
+      "span": "4:1",
+      "init": {
+        "node": "Call",
+        "name": "add",
+        "type": "int",
+        "span": "4:14",
+        "args": [
+          {
+            "node": "IntLit",
+            "value": 1,
+            "type": "int",
+            "span": "4:18"
+          },
+          {
+            "node": "Call",
+            "name": "add",
+            "type": "int",
+            "span": "4:21",
+            "args": [
+              {
+                "node": "IntLit",
+                "value": 2,
+                "type": "int",
+                "span": "4:25"
+              },
+              {
+                "node": "IntLit",
+                "value": 3,
+                "type": "int",
+                "span": "4:28"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "g",
+      "declared_type": "string",
+      "type": "string",
+      "span": "5:1",
+      "init": {
+        "node": "Call",
+        "name": "greet",
+        "type": "string",
+        "span": "5:17",
+        "args": [
+          {
+            "node": "StringLit",
+            "value": "bob",
+            "type": "string",
+            "span": "5:23"
+          }
+        ]
+      }
+    },
+    {
+      "node": "VarDecl",
+      "name": "p",
+      "declared_type": "bool",
+      "type": "bool",
+      "span": "6:1",
+      "init": {
+        "node": "Call",
+        "name": "is_pos",
+        "type": "bool",
+        "span": "6:15",
+        "args": [
+          {
+            "node": "VarRef",
+            "name": "x",
+            "type": "int",
+            "span": "6:22"
+          }
+        ]
+      }
+    }
+  ]
+}

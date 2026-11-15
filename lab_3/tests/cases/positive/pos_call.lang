@@ -1,0 +1,6 @@
+func add(a: int, b: int) -> int { return a + b; }
+func greet(name: string) -> string { return "hi " + name; }
+func is_pos(n: int) -> bool { return n > 0; }
+var x: int = add(1, add(2, 3));
+var g: string = greet("bob");
+var p: bool = is_pos(x);

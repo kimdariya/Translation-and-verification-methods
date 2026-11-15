@@ -1,0 +1,7 @@
+func is_even(n: int) -> bool {
+    if (n == 0) { return true; } else { return is_odd(n - 1); }
+}
+func is_odd(n: int) -> bool {
+    if (n == 0) { return false; } else { return is_even(n - 1); }
+}
+var r: bool = is_even(10);

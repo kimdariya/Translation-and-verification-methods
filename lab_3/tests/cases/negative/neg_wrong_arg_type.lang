@@ -1,0 +1,2 @@
+func f(a: int) -> int { return a; }
+var x: int = f(true);

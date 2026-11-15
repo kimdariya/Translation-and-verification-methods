@@ -1,0 +1,8 @@
+func log(msg: string) -> void { return; }
+func noop() -> void { }
+func run() -> void {
+    log("start");
+    noop();
+    return;
+}
+run();

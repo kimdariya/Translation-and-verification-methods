@@ -1,0 +1,5 @@
+func f() -> int {
+    var r: int = 0;
+    r = y + 1 + z;
+    return r;
+}

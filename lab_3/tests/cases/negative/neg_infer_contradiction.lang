@@ -1,0 +1,5 @@
+var a = 1;
+a = "s";
+var b;
+b = true;
+b = 5;
