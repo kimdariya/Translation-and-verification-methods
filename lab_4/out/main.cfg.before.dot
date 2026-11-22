@@ -1,0 +1,5 @@
+digraph cfg_before {
+  rankdir=TB;
+  node [shape=box, fontname="monospace", fontsize=10];
+  "B0" [label="B0:\l    t1 = const 0\l    x = t1\l    t2 = const 0\l    y = t2\l    t3 = const 2\l    t4 = const 3\l    t5 = const 4\l    t6 = t4 * t5\l    t7 = t3 + t6\l    x = t7\l    t8 = const 0\l    t9 = x + t8\l    y = t9\l    return y\l"];
+}

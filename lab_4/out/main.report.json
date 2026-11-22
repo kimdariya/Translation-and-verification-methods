@@ -1,0 +1,19 @@
+{
+  "file": "examples/calc.src",
+  "passes": [
+    "const",
+    "algebraic",
+    "dce",
+    "cse"
+  ],
+  "n_instrs_before": 14,
+  "n_instrs_after": 1,
+  "n_temps": 0,
+  "n_colors": 0,
+  "n_colors_before": 3,
+  "n_blocks_before": 1,
+  "n_blocks_after": 1,
+  "ir_before": "function main():\n    t1 = const 0\n    x = t1\n    t2 = const 0\n    y = t2\n    t3 = const 2\n    t4 = const 3\n    t5 = const 4\n    t6 = t4 * t5\n    t7 = t3 + t6\n    x = t7\n    t8 = const 0\n    t9 = x + t8\n    y = t9\n    return y",
+  "ir_after": "function main():\n    return 14",
+  "colors": {}
+}

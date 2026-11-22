@@ -1,0 +1,19 @@
+graph interference_before {
+  node [shape=circle, fontname="monospace"];
+  "y" [style=filled, fillcolor="#4d6bfe"];
+  "t9" [style=filled, fillcolor="#4d6bfe"];
+  "t8" [style=filled, fillcolor="#4d6bfe"];
+  "x" [style=filled, fillcolor="#ffd166"];
+  "t7" [style=filled, fillcolor="#4d6bfe"];
+  "t6" [style=filled, fillcolor="#ffd166"];
+  "t3" [style=filled, fillcolor="#4d6bfe"];
+  "t5" [style=filled, fillcolor="#ffd166"];
+  "t4" [style=filled, fillcolor="#06d6a0"];
+  "t2" [style=filled, fillcolor="#4d6bfe"];
+  "t1" [style=filled, fillcolor="#4d6bfe"];
+  "t8" -- "x";
+  "t6" -- "t3";
+  "t3" -- "t5";
+  "t3" -- "t4";
+  "t5" -- "t4";
+}

@@ -1,0 +1,15 @@
+function main():
+    t1 = const 0
+    x = t1
+    t2 = const 0
+    y = t2
+    t3 = const 2
+    t4 = const 3
+    t5 = const 4
+    t6 = t4 * t5
+    t7 = t3 + t6
+    x = t7
+    t8 = const 0
+    t9 = x + t8
+    y = t9
+    return y

@@ -1,0 +1,3 @@
+graph interference_after {
+  node [shape=circle, fontname="monospace"];
+}
