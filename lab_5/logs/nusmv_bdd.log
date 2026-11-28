@@ -1,0 +1,14 @@
+-- Explicit-state model checking (N=2, with weak fairness)
+-- reachable states: 15
+
+-- specification safety_mutex  is true
+-- specification safety_sem  is true
+-- specification safety_exit  is true
+-- specification live_p1  is true
+-- specification live_p2  is true
+-- specification ctl_ef_p1  is true
+-- specification ctl_ag_af_p1  is true
+-- specification ctl_eg_both_crit  is false
+
+-- elapsed_ms: 3.08
+-- peak_mem_kb: 24.2

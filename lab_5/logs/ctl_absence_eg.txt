@@ -1,0 +1,3 @@
+-- No path for EG (p1.critical & p2.critical):
+-- reachable states = 15, target states = 0
+-- target set is empty (mutex holds), no SCC possible

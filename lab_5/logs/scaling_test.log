@@ -1,0 +1,2 @@
+N=2: reachable_states=15, transitions=44, mutex=True, time_ms=0.76, peak_mem_kb=5.7
+N=3: reachable_states=54, transitions=234, mutex=True, time_ms=3.19, peak_mem_kb=14.1

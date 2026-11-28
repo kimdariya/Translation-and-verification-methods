@@ -1,0 +1,111 @@
+pan: ltl formula mutex
+
+(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (mutex)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness disabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 36 byte, depth reached 39, errors: 0
+       27 states, stored
+       22 states, matched
+       49 transitions (= stored+matched)
+        0 atomic steps
+hash conflicts:         0 (resolved)
+
+Stats on memory usage (in Megabytes):
+    0.002	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.281	actual memory usage for states
+  128.000	memory used for hash table (-w24)
+    0.534	memory used for DFS stack (-m10000)
+  128.730	total actual memory usage
+
+
+unreached in proctype P1
+	mutex.pml:24, state 16, "-end-"
+	(1 of 16 states)
+unreached in proctype P2
+	mutex.pml:35, state 16, "-end-"
+	(1 of 16 states)
+unreached in claim mutex
+	_spin_nvr.tmp:8, state 10, "-end-"
+	(1 of 10 states)
+
+pan: elapsed time 0 seconds
+pan: ltl formula sem_safety
+
+(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (sem_safety)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness disabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 36 byte, depth reached 39, errors: 0
+       41 states, stored
+       26 states, matched
+       67 transitions (= stored+matched)
+        0 atomic steps
+hash conflicts:         0 (resolved)
+
+Stats on memory usage (in Megabytes):
+    0.003	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.281	actual memory usage for states
+  128.000	memory used for hash table (-w24)
+    0.534	memory used for DFS stack (-m10000)
+  128.730	total actual memory usage
+
+
+unreached in proctype P1
+	mutex.pml:24, state 16, "-end-"
+	(1 of 16 states)
+unreached in proctype P2
+	mutex.pml:35, state 16, "-end-"
+	(1 of 16 states)
+unreached in claim sem_safety
+	_spin_nvr.tmp:21, state 15, "-end-"
+	(1 of 15 states)
+
+pan: elapsed time 0 seconds
+pan: ltl formula exit_safety
+
+(Spin Version 6.5.2 -- 6 December 2019)
+	+ Partial Order Reduction
+
+Full statespace search for:
+	never claim         	+ (exit_safety)
+	assertion violations	+ (if within scope of claim)
+	acceptance   cycles 	+ (fairness disabled)
+	invalid end states	- (disabled by never claim)
+
+State-vector 36 byte, depth reached 39, errors: 0
+       35 states, stored
+       24 states, matched
+       59 transitions (= stored+matched)
+        0 atomic steps
+hash conflicts:         0 (resolved)
+
+Stats on memory usage (in Megabytes):
+    0.002	equivalent memory usage for states (stored*(State-vector + overhead))
+    0.281	actual memory usage for states
+  128.000	memory used for hash table (-w24)
+    0.534	memory used for DFS stack (-m10000)
+  128.730	total actual memory usage
+
+
+unreached in proctype P1
+	mutex.pml:24, state 16, "-end-"
+	(1 of 16 states)
+unreached in proctype P2
+	mutex.pml:35, state 16, "-end-"
+	(1 of 16 states)
+unreached in claim exit_safety
+	_spin_nvr.tmp:34, state 15, "-end-"
+	(1 of 15 states)
+
+pan: elapsed time 0 seconds

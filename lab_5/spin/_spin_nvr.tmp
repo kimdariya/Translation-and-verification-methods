@@ -1,0 +1,57 @@
+never mutex {    /* !([] (! (((p1_state==2)) && ((p2_state==2))))) */
+T0_init:
+	do
+	:: atomic { (! ((! (((p1_state==2)) && ((p2_state==2)))))) -> assert(!(! ((! (((p1_state==2)) && ((p2_state==2))))))) }
+	:: (1) -> goto T0_init
+	od;
+accept_all:
+	skip
+}
+never sem_safety {    /* !([] ((! ((! (sem)) && (X (sem)))) || (X (((p1_state==2)) || ((p2_state==2)))))) */
+T0_init:
+	do
+	:: ((! (sem))) -> goto accept_S0
+	:: (1) -> goto T0_init
+	od;
+accept_S0:
+	do
+	:: atomic { (! ((((p1_state==2)) || ((p2_state==2)))) && (sem)) -> assert(!(! ((((p1_state==2)) || ((p2_state==2)))) && (sem))) }
+	od;
+accept_all:
+	skip
+}
+never exit_safety {    /* !([] ((! ((p1_state==2))) || (X (((p1_state==2)) || ((p1_state==3)))))) */
+T0_init:
+	do
+	:: (! ((! ((p1_state==2))))) -> goto accept_S0
+	:: (1) -> goto T0_init
+	od;
+accept_S0:
+	do
+	:: atomic { (! ((((p1_state==2)) || ((p1_state==3))))) -> assert(!(! ((((p1_state==2)) || ((p1_state==3)))))) }
+	od;
+accept_all:
+	skip
+}
+never live_p1 {    /* !([] ((! ((p1_state==1))) || (<> ((p1_state==2))))) */
+T0_init:
+	do
+	:: (! ((! ((p1_state==1)))) && ! (((p1_state==2)))) -> goto accept_S4
+	:: (1) -> goto T0_init
+	od;
+accept_S4:
+	do
+	:: (! (((p1_state==2)))) -> goto accept_S4
+	od;
+}
+never live_p2 {    /* !([] ((! ((p2_state==1))) || (<> ((p2_state==2))))) */
+T0_init:
+	do
+	:: (! ((! ((p2_state==1)))) && ! (((p2_state==2)))) -> goto accept_S4
+	:: (1) -> goto T0_init
+	od;
+accept_S4:
+	do
+	:: (! (((p2_state==2)))) -> goto accept_S4
+	od;
+}

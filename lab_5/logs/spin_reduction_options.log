@@ -1,0 +1,4 @@
+-- Spin reduction options comparison (safety_mutex)
+por_default (default): 601.38 ms | n/a
+no_por (-DNOREDUCE): 199.12 ms | n/a
+bitstate (-DBITSTATE): 166.69 ms | n/a

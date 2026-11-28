@@ -1,0 +1,8 @@
+-- Mutation test: non-atomic semaphore acquire (race condition)
+-- Violates P1: G !(p1.critical & p2.critical)
+
+State 1: p1=idle      p2=idle      sem=0
+State 2: p1=entering  p2=idle      sem=0
+State 3: p1=critical  p2=idle      sem=0
+State 4: p1=critical  p2=entering  sem=0
+State 5: p1=critical  p2=critical  sem=0

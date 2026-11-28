@@ -1,0 +1,4 @@
+-- Mutation test (atomic_acquire=False)
+-- reachable states: 23
+-- specification safety_mutex is false
+-- shortest counterexample length: 5 states
