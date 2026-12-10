@@ -1,0 +1,21 @@
+fun fib(n: int) returns int
+    requires n >= 0
+{
+    if (n <= 1) {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fun divmod(a: int, b: int) returns (q: int, r: int)
+    requires b > 0
+    ensures a == q * b + r
+{
+    return a / b, a % b;
+}
+
+fun update_copy(a: int[], idx: int, val: int) returns (int, int) {
+    b = a;
+    b[idx] = val;
+    return a[idx], b[idx];
+}
