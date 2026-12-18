@@ -19,7 +19,7 @@ from .sema import SemanticAnalyzer
 from .ir import IRGenerator, optimize_ir_function
 from .codegen_jvm import JVMCodeGenerator
 from .codegen_llvm import LLVMCodeGenerator
-from .vc_smt import WPVerifier
+from .vc_smt import WPVerifier, has_verification_annotations
 from .translation_validation import run_demo_validations
 
 
@@ -171,6 +171,7 @@ def main():
     c_cmd.add_argument("--pojo-returns", action="store_true", help="Use generated POJO classes for multi-value returns")
     c_cmd.add_argument("--emit-llvm", action="store_true", help="Also emit LLVM IR (.ll)")
     c_cmd.add_argument("--verify", action="store_true", help="Run WP + Z3 contract verification")
+    c_cmd.add_argument("--smt-dir", help="Write generated verification conditions as .smt2 files")
 
     r_cmd = sub.add_parser("run", help="Compile and run a Funny function on JVM")
     r_cmd.add_argument("source", help="Path to .funny file")
@@ -180,17 +181,32 @@ def main():
     r_cmd.add_argument("--runtime-asserts", action="store_true")
     r_cmd.add_argument("--pojo-returns", action="store_true")
 
-    sub.add_parser("tv-demo", help="Run Translation Validation (SMT) demo")
+    tv_cmd = sub.add_parser("tv-demo", help="Run Translation Validation (SMT) demo")
+    tv_cmd.add_argument("--smt-dir", help="Write generated translation-validation queries as .smt2 files")
 
     args = ap.parse_args()
     project_root = Path(__file__).resolve().parents[2]
     runtime_dir = str(project_root / "runtime")
 
     if args.cmd == "tv-demo":
-        for res in run_demo_validations():
+        results = run_demo_validations()
+        expected_statuses = ["unsat", "unsat", "sat"]
+        failed = len(results) != len(expected_statuses)
+        if args.smt_dir:
+            smt_dir = Path(args.smt_dir)
+            smt_dir.mkdir(parents=True, exist_ok=True)
+        for index, res in enumerate(results):
             print(f"[{res.status.upper()}] {res.rule_name}")
             if res.counterexample:
                 print(res.counterexample)
+            if res.reason:
+                print(res.reason)
+            if args.smt_dir:
+                (smt_dir / f"case_{index + 1:02d}.smt2").write_text(res.smt2_script, encoding="utf-8")
+            if index >= len(expected_statuses) or res.status != expected_statuses[index]:
+                failed = True
+        if failed:
+            sys.exit(2)
         return
 
     src_path = Path(args.source)
@@ -209,12 +225,30 @@ def main():
 
     if getattr(args, "verify", False):
         verifier = WPVerifier()
+        verified_any = False
+        verification_failed = False
+        smt_dir = Path(args.smt_dir) if args.smt_dir else None
+        if smt_dir:
+            smt_dir.mkdir(parents=True, exist_ok=True)
         for fn in module.functions:
-            if fn.requires or fn.ensures or any(getattr(s, "kind", None) == "assert" for s in fn.body):
-                vc_res = verifier.verify_function(fn, sym_tables[fn.name])
-                print(f"[VC {fn.name}] -> {vc_res.status}")
-                if vc_res.model:
-                    print(vc_res.model)
+            if not has_verification_annotations(fn):
+                continue
+            verified_any = True
+            vc_res = verifier.verify_function(fn, sym_tables[fn.name])
+            print(f"[VC {fn.name}] -> {vc_res.status}")
+            if vc_res.model:
+                print(vc_res.model)
+            if vc_res.reason:
+                print(vc_res.reason)
+            if smt_dir:
+                (smt_dir / f"{fn.name}.smt2").write_text(vc_res.smt2_script, encoding="utf-8")
+            if vc_res.status != "unsat":
+                verification_failed = True
+        if not verified_any:
+            print("[VC] no verification annotations found", file=sys.stderr)
+            sys.exit(2)
+        if verification_failed:
+            sys.exit(1)
 
     if args.cmd == "run":
         proc = run_on_jvm(args.out, mod_name, args.func, args.args)

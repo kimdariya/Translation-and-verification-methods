@@ -33,9 +33,10 @@ class LLVMCodeGenerator:
         return f"%r{self.reg_counter}"
 
     def generate_module(self, ir_funcs: List[IRFunction]) -> str:
+        source_filename = self.module_name.replace("\\", "\\\\").replace('"', '\\"')
         lines = [
             f"; ModuleID = '{self.module_name}'",
-            'target triple = "x86_64-unknown-linux-gnu"',
+            f'source_filename = "{source_filename}"',
             "",
             "; Runtime declarations for ImmutableIntArray",
             "declare ptr @funny_array_of(i32, ...)",
@@ -44,6 +45,8 @@ class LLVMCodeGenerator:
             "declare i32 @funny_array_get(ptr, i32)",
             "declare ptr @funny_array_with(ptr, i32, i32)",
             "declare void @funny_assert_fail()",
+            "declare i32 @funny_int_div(i32, i32)",
+            "declare i32 @funny_int_rem(i32, i32)",
             "",
         ]
         for fn in ir_funcs:
@@ -78,6 +81,16 @@ class LLVMCodeGenerator:
                 return r
             raise ValueError(f"Unsupported operand {op}")
 
+        def operand_type(op: Operand) -> FunnyType:
+            if isinstance(op, VarOp):
+                try:
+                    return fn.var_types[op.name]
+                except KeyError as exc:
+                    raise ValueError(f"Unknown LLVM variable: {op.name}") from exc
+            if isinstance(op, ConstOp):
+                return TYPE_BOOL if op.is_bool else TYPE_INT
+            raise ValueError(f"Unsupported operand type: {op}")
+
         def store_val(dst: str, reg: str):
             v_t = fn.var_types[dst]
             lines.append(f"  store {llvm_type(v_t)} {reg}, ptr %slot_{dst}")
@@ -105,13 +118,42 @@ class LLVMCodeGenerator:
                 l = load_val(ins.left)
                 r = load_val(ins.right)
                 out = self.next_reg()
-                arith_map = {"+": "add", "-": "sub", "*": "mul", "/": "sdiv", "%": "srem"}
+                arith_map = {"+": "add", "-": "sub", "*": "mul"}
                 cmp_map = {"==": "eq", "!=": "ne", "<": "slt", "<=": "sle", ">": "sgt", ">=": "sge"}
                 if ins.op in arith_map:
+                    if operand_type(ins.left) != TYPE_INT or operand_type(ins.right) != TYPE_INT:
+                        raise ValueError(f"Arithmetic operator {ins.op} requires int operands")
                     lines.append(f"  {out} = {arith_map[ins.op]} i32 {l}, {r}")
+                elif ins.op in ("/", "%"):
+                    if operand_type(ins.left) != TYPE_INT or operand_type(ins.right) != TYPE_INT:
+                        raise ValueError(f"Arithmetic operator {ins.op} requires int operands")
+                    helper = "funny_int_div" if ins.op == "/" else "funny_int_rem"
+                    lines.append(f"  {out} = call i32 @{helper}(i32 {l}, i32 {r})")
                 elif ins.op in cmp_map:
-                    t_name = llvm_type(fn.var_types[ins.left.name]) if isinstance(ins.left, VarOp) else "i32"
+                    left_type = operand_type(ins.left)
+                    if left_type != operand_type(ins.right):
+                        raise ValueError(f"Comparison {ins.op} has operands of different LLVM types")
+                    if left_type == TYPE_BOOL and ins.op not in ("==", "!="):
+                        raise ValueError(f"Boolean comparison {ins.op} is not supported")
+                    t_name = llvm_type(left_type)
                     lines.append(f"  {out} = icmp {cmp_map[ins.op]} {t_name} {l}, {r}")
+                elif ins.op in ("&&", "||"):
+                    if operand_type(ins.left) != TYPE_BOOL or operand_type(ins.right) != TYPE_BOOL:
+                        raise ValueError(f"Boolean operator {ins.op} requires bool operands")
+                    op_name = "and" if ins.op == "&&" else "or"
+                    lines.append(f"  {out} = {op_name} i1 {l}, {r}")
+                elif ins.op == "->":
+                    if operand_type(ins.left) != TYPE_BOOL or operand_type(ins.right) != TYPE_BOOL:
+                        raise ValueError("Implication requires bool operands")
+                    not_left = self.next_reg()
+                    lines.append(f"  {not_left} = xor i1 {l}, true")
+                    lines.append(f"  {out} = or i1 {not_left}, {r}")
+                elif ins.op == "<->":
+                    if operand_type(ins.left) != TYPE_BOOL or operand_type(ins.right) != TYPE_BOOL:
+                        raise ValueError("Equivalence requires bool operands")
+                    lines.append(f"  {out} = icmp eq i1 {l}, {r}")
+                else:
+                    raise ValueError(f"Unsupported LLVM binary operator: {ins.op}")
                 store_val(ins.dst, out)
 
             elif isinstance(ins, IRJump):
@@ -121,7 +163,14 @@ class LLVMCodeGenerator:
                 l = load_val(ins.left)
                 r = load_val(ins.right)
                 cmp_map = {"==": "eq", "!=": "ne", "<": "slt", "<=": "sle", ">": "sgt", ">=": "sge"}
-                t_name = llvm_type(fn.var_types[ins.left.name]) if isinstance(ins.left, VarOp) else "i1"
+                left_type = operand_type(ins.left)
+                if left_type != operand_type(ins.right):
+                    raise ValueError(f"Conditional jump {ins.op} has mismatched operand types")
+                if ins.op not in cmp_map:
+                    raise ValueError(f"Unsupported LLVM conditional operator: {ins.op}")
+                if left_type == TYPE_BOOL and ins.op not in ("==", "!="):
+                    raise ValueError(f"Boolean conditional {ins.op} is not supported")
+                t_name = llvm_type(left_type)
                 cond_r = self.next_reg()
                 fall_lbl = f"fall_{self.reg_counter}"
                 lines.append(f"  {cond_r} = icmp {cmp_map[ins.op]} {t_name} {l}, {r}")
@@ -132,7 +181,9 @@ class LLVMCodeGenerator:
                 n_elems = len(ins.elements)
                 elem_args = []
                 for e in ins.elements:
-                    e_t = fn.var_types[e.name] if isinstance(e, VarOp) else TYPE_INT
+                    e_t = operand_type(e)
+                    if e_t != TYPE_INT:
+                        raise ValueError("LLVM array literals currently support only array<int>")
                     elem_args.append(f"{llvm_type(e_t)} {load_val(e)}")
                 out = self.next_reg()
                 sig_args = ", ".join([f"i32 {n_elems}"] + elem_args)
@@ -179,7 +230,7 @@ class LLVMCodeGenerator:
             elif isinstance(ins, IRCall):
                 arg_parts = []
                 for a in ins.args:
-                    a_t = fn.var_types[a.name] if isinstance(a, VarOp) else TYPE_INT
+                    a_t = operand_type(a)
                     arg_parts.append(f"{llvm_type(a_t)} {load_val(a)}")
                 if len(ins.return_types) == 0:
                     lines.append(f"  call void @{ins.callee}({', '.join(arg_parts)})")
@@ -211,6 +262,9 @@ class LLVMCodeGenerator:
                         lines.append(f"  {next_agg} = insertvalue {agg_t} {cur_agg}, {llvm_type(r_t)} {v_r}, {idx}")
                         cur_agg = next_agg
                     lines.append(f"  ret {agg_t} {cur_agg}")
+
+            else:
+                raise ValueError(f"Unsupported LLVM IR instruction: {type(ins).__name__}")
 
         lines.append("}")
         return "\n".join(lines)

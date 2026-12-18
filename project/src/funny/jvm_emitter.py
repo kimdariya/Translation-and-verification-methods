@@ -100,6 +100,8 @@ class BytecodeBuilder:
             self._emit_jump(0xC7, "ifnonnull", target)
 
     def emit_iconst(self, val: int):
+        if not -(1 << 31) <= val <= (1 << 31) - 1:
+            raise ValueError(f"JVM int constant out of range: {val}")
         if -1 <= val <= 5:
             opcode = 0x03 + val
             self.code.append(opcode)

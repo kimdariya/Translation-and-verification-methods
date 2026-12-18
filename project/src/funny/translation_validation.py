@@ -20,6 +20,15 @@ class TVResult:
     status: str
     smt2_script: str
     counterexample: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class UnsupportedTransformationError(Exception):
+    pass
+
+
+def _bv32(value: int) -> str:
+    return f"(_ bv{value % (1 << 32)} 32)"
 
 
 def _encode_block_ssa(instrs: List[IRInstr], prefix: str, initial_vars: List[str]) -> Tuple[List[str], Dict[str, str]]:
@@ -29,9 +38,11 @@ def _encode_block_ssa(instrs: List[IRInstr], prefix: str, initial_vars: List[str
 
     def op_smt(op: Operand) -> str:
         if isinstance(op, ConstOp):
-            return str(op.value) if op.value >= 0 else f"(- {-op.value})"
+            return _bv32(op.value)
         if isinstance(op, VarOp):
             if op.name not in env:
+                if op.name.startswith("$t"):
+                    raise UnsupportedTransformationError(f"Temporary {op.name} is used before definition")
                 env[op.name] = f"in_{op.name}"
             return env[op.name]
         raise ValueError(f"Unsupported operand {op}")
@@ -41,26 +52,42 @@ def _encode_block_ssa(instrs: List[IRInstr], prefix: str, initial_vars: List[str
         if isinstance(ins, IRCopy):
             rhs = op_smt(ins.src)
             ssa = f"{prefix}_{ins.dst}_{step}"
-            decls.append(f"(define-const {ssa} Int {rhs})")
+            decls.append(f"(define-const {ssa} (_ BitVec 32) {rhs})")
             env[ins.dst] = ssa
         elif isinstance(ins, IRUnOp):
             rhs = op_smt(ins.operand)
             ssa = f"{prefix}_{ins.dst}_{step}"
-            expr = f"(- {rhs})" if ins.op == "-" else f"(ite (= {rhs} 0) 1 0)"
-            decls.append(f"(define-const {ssa} Int {expr})")
+            if ins.op == "-":
+                expr = f"(bvneg {rhs})"
+            elif ins.op == "!":
+                expr = f"(ite (= {rhs} {_bv32(0)}) {_bv32(1)} {_bv32(0)})"
+            else:
+                raise UnsupportedTransformationError(f"Unsupported unary operator: {ins.op}")
+            decls.append(f"(define-const {ssa} (_ BitVec 32) {expr})")
             env[ins.dst] = ssa
         elif isinstance(ins, IRBinOp):
             l = op_smt(ins.left)
             r = op_smt(ins.right)
             ssa = f"{prefix}_{ins.dst}_{step}"
-            op_map = {"+": "+", "-": "-", "*": "*", "/": "div", "%": "mod"}
+            op_map = {"+": "bvadd", "-": "bvsub", "*": "bvmul"}
             if ins.op in op_map:
                 expr = f"({op_map[ins.op]} {l} {r})"
+            elif ins.op in ("/", "%"):
+                raise UnsupportedTransformationError(
+                    "Division and remainder are excluded until exceptional JVM outcomes are modeled"
+                )
             else:
-                cmp_map = {"==": "=", "!=": "distinct", "<": "<", "<=": "<=", ">": ">", ">=": ">="}
-                expr = f"(ite ({cmp_map[ins.op]} {l} {r}) 1 0)"
-            decls.append(f"(define-const {ssa} Int {expr})")
+                cmp_map = {
+                    "==": "=", "!=": "distinct", "<": "bvslt", "<=": "bvsle",
+                    ">": "bvsgt", ">=": "bvsge",
+                }
+                if ins.op not in cmp_map:
+                    raise UnsupportedTransformationError(f"Unsupported binary operator: {ins.op}")
+                expr = f"(ite ({cmp_map[ins.op]} {l} {r}) {_bv32(1)} {_bv32(0)})"
+            decls.append(f"(define-const {ssa} (_ BitVec 32) {expr})")
             env[ins.dst] = ssa
+        else:
+            raise UnsupportedTransformationError(f"Unsupported instruction: {type(ins).__name__}")
 
     return decls, env
 
@@ -71,21 +98,37 @@ def validate_block_transformation(
     after: List[IRInstr],
     live_outs: List[str],
 ) -> TVResult:
-    all_vars = set(live_outs)
-    for ins in before + after:
-        all_vars.update(ins.uses())
-        all_vars.update(ins.defs())
-    input_vars = sorted(v for v in all_vars if not v.startswith("$t"))
+    if not live_outs:
+        reason = "At least one live-out value is required"
+        return TVResult(rule_name, "unsupported", f"; Translation validation skipped: {reason}", reason=reason)
 
-    before_decls, before_env = _encode_block_ssa(before, "orig", input_vars)
-    after_decls, after_env = _encode_block_ssa(after, "opt", input_vars)
+    def initial_uses(instrs: List[IRInstr]) -> set:
+        defined = set()
+        used_before_definition = set()
+        for ins in instrs:
+            used_before_definition.update(name for name in ins.uses() if name not in defined)
+            defined.update(ins.defs())
+        return {name for name in used_before_definition if not name.startswith("$t")}
+
+    input_vars = sorted(
+        initial_uses(before)
+        | initial_uses(after)
+        | set(live_outs)
+    )
+
+    try:
+        before_decls, before_env = _encode_block_ssa(before, "orig", input_vars)
+        after_decls, after_env = _encode_block_ssa(after, "opt", input_vars)
+    except (UnsupportedTransformationError, ValueError) as exc:
+        reason = str(exc)
+        return TVResult(rule_name, "unsupported", f"; Translation validation skipped: {reason}", reason=reason)
 
     lines = [
         f"; Translation Validation: {rule_name}",
-        "(set-logic QF_NIA)",
+        "(set-logic QF_BV)",
     ]
     for v in input_vars:
-        lines.append(f"(declare-const in_{v} Int)")
+        lines.append(f"(declare-const in_{v} (_ BitVec 32))")
     lines.extend(before_decls)
     lines.extend(after_decls)
 
@@ -97,11 +140,16 @@ def validate_block_transformation(
 
     lines.append(f"(assert (or {' '.join(diffs)}))")
     lines.append("(check-sat)")
-    lines.append("(get-model)")
     smt2 = "\n".join(lines)
 
-    status, model = run_z3(smt2)
-    return TVResult(rule_name=rule_name, status=status, smt2_script=smt2, counterexample=model)
+    status, output = run_z3(smt2)
+    return TVResult(
+        rule_name=rule_name,
+        status=status,
+        smt2_script=smt2,
+        counterexample=output if status == "sat" else None,
+        reason=output if status == "unknown" else None,
+    )
 
 
 def run_demo_validations() -> List[TVResult]:

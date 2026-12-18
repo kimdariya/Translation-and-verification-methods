@@ -26,15 +26,49 @@ class VCResult:
     status: str  # 'unsat' (verified), 'sat' (counterexample), 'unknown', 'z3_missing'
     smt2_script: str
     model: Optional[str] = None
+    reason: Optional[str] = None
+
+
+class UnsupportedVerificationError(Exception):
+    pass
+
+
+def has_verification_annotations(fn: FunctionDef) -> bool:
+    if fn.requires or fn.ensures:
+        return True
+
+    def contains_annotation(stmts: List[Stmt]) -> bool:
+        for stmt in stmts:
+            if isinstance(stmt, AssertStmt):
+                return True
+            if isinstance(stmt, IfStmt) and (
+                contains_annotation(stmt.then_body) or contains_annotation(stmt.else_body)
+            ):
+                return True
+            if isinstance(stmt, WhileStmt) and (
+                stmt.invariants or contains_annotation(stmt.body)
+            ):
+                return True
+        return False
+
+    return contains_annotation(fn.body)
+
+
+_BV32 = "(_ BitVec 32)"
+_ARRAY_SORT = f"(Array {_BV32} {_BV32})"
+
+
+def _bv32(value: int) -> str:
+    return f"(_ bv{value % (1 << 32)} 32)"
 
 
 def _smt_sort(t: FunnyType) -> str:
     if t == TYPE_INT:
-        return "Int"
+        return _BV32
     if t == TYPE_BOOL:
         return "Bool"
     if t.is_array():
-        return "(Array Int Int)"
+        return _ARRAY_SORT
     raise ValueError(f"Unsupported SMT sort for {t}")
 
 
@@ -54,7 +88,7 @@ class WPVerifier:
         extra_decls: Optional[List[str]] = None,
     ) -> str:
         if isinstance(expr, IntLit):
-            return str(expr.value) if expr.value >= 0 else f"(- {-expr.value})"
+            return _bv32(expr.value)
         if isinstance(expr, BoolLit):
             return "true" if expr.value else "false"
         if isinstance(expr, VarExpr):
@@ -64,16 +98,17 @@ class WPVerifier:
         if isinstance(expr, ArrayLit):
             arr_sym = self.fresh("arr_lit")
             if extra_decls is not None:
-                extra_decls.append(f"(declare-const {arr_sym} (Array Int Int))")
+                extra_decls.append(f"(declare-const {arr_sym} {_ARRAY_SORT})")
                 for idx, el in enumerate(expr.elements):
                     el_smt = self.expr_to_smt(el, env, old_env, extra_decls)
-                    extra_decls.append(f"(assert (= (select {arr_sym} {idx}) {el_smt}))")
+                    extra_decls.append(f"(assert (= (select {arr_sym} {_bv32(idx)}) {el_smt}))")
+                extra_decls.append(f"(assert (= (arr_len {arr_sym}) {_bv32(len(expr.elements))}))")
             return arr_sym
         if isinstance(expr, ArrayAlloc):
             arr_sym = self.fresh("arr_alloc")
             if extra_decls is not None:
                 sz_smt = self.expr_to_smt(expr.size, env, old_env, extra_decls)
-                extra_decls.append(f"(declare-const {arr_sym} (Array Int Int))")
+                extra_decls.append(f"(declare-const {arr_sym} {_ARRAY_SORT})")
                 extra_decls.append(f"(assert (= (arr_len {arr_sym}) {sz_smt}))")
             return arr_sym
         if isinstance(expr, ArrayLength):
@@ -91,19 +126,28 @@ class WPVerifier:
         if isinstance(expr, UnaryOp):
             inner = self.expr_to_smt(expr.operand, env, old_env, extra_decls)
             if expr.op == "-":
-                return f"(- {inner})"
+                return f"(bvneg {inner})"
             if expr.op == "!":
                 return f"(not {inner})"
         if isinstance(expr, BinOp):
             l = self.expr_to_smt(expr.left, env, old_env, extra_decls)
             r = self.expr_to_smt(expr.right, env, old_env, extra_decls)
             op_map = {
-                "+": "+", "-": "-", "*": "*", "/": "div", "%": "mod",
-                "==": "=", "!=": "distinct", "<": "<", "<=": "<=", ">": ">", ">=": ">=",
-                "&&": "and", "||": "or", "->": "=>", "<->": "="
+                "+": "bvadd", "-": "bvsub", "*": "bvmul", "/": "bvsdiv", "%": "bvsrem",
+                "==": "=", "!=": "distinct", "<": "bvslt", "<=": "bvsle",
+                ">": "bvsgt", ">=": "bvsge", "&&": "and", "||": "or",
+                "->": "=>", "<->": "=",
             }
+            if expr.op not in op_map:
+                raise UnsupportedVerificationError(f"Unsupported expression operator: {expr.op}")
             return f"({op_map[expr.op]} {l} {r})"
         if isinstance(expr, CallExpr):
+            if expr.callee == "length":
+                if len(expr.args) != 1:
+                    raise UnsupportedVerificationError("length() expects exactly one array argument")
+                array = self.expr_to_smt(expr.args[0], env, old_env, extra_decls)
+                return f"(arr_len {array})"
+            # Calls without a verified summary are modeled as arbitrary results.
             call_sym = self.fresh(f"call_{expr.callee}")
             ret_sort = _smt_sort(expr.inferred_type or TYPE_INT)
             if extra_decls is not None:
@@ -116,7 +160,7 @@ class WPVerifier:
             sub_env[expr.var_name] = expr.var_name
             body = self.expr_to_smt(expr.body, sub_env, old_env, extra_decls)
             return f"({q} (({expr.var_name} {s})) {body})"
-        return "true"
+        raise UnsupportedVerificationError(f"Unsupported expression: {type(expr).__name__}")
 
     def wp_stmts(
         self,
@@ -169,8 +213,9 @@ class WPVerifier:
 
         if isinstance(stmt, WhileStmt):
             if not stmt.invariants:
-                cond_smt = self.expr_to_smt(stmt.cond, env, old_env, extra_decls)
-                return f"(=> (not {cond_smt}) {post})"
+                raise UnsupportedVerificationError(
+                    f"Loop in function '{fn.name}' has no invariant; refusing to claim a proof"
+                )
 
             inv_conj = "(and " + " ".join(self.expr_to_smt(i, env, old_env, extra_decls) for i in stmt.invariants) + ")"
             cond_smt = self.expr_to_smt(stmt.cond, env, old_env, extra_decls)
@@ -216,6 +261,14 @@ class WPVerifier:
         return assigned
 
     def verify_function(self, fn: FunctionDef, sym: FunctionSymbolTable) -> VCResult:
+        try:
+            return self._verify_function(fn, sym)
+        except UnsupportedVerificationError as exc:
+            return self._unsupported_result(fn, str(exc))
+        except ValueError as exc:
+            return self._unsupported_result(fn, str(exc))
+
+    def _verify_function(self, fn: FunctionDef, sym: FunctionSymbolTable) -> VCResult:
         env = {name: name for name in list(sym.params.keys()) + list(sym.locals.keys())}
         old_env = {name: f"old_{name}" for name in sym.params}
         extra_decls: List[str] = []
@@ -238,7 +291,9 @@ class WPVerifier:
         lines = [
             f"; Verification Condition (WP) for function '{fn.name}'",
             "(set-logic ALL)",
-            "(declare-fun arr_len ((Array Int Int)) Int)",
+            f"(declare-fun arr_len ({_ARRAY_SORT}) {_BV32})",
+            f"(assert (forall ((a {_ARRAY_SORT}) (i {_BV32}) (v {_BV32})) "
+            "(= (arr_len (store a i v)) (arr_len a))))",
         ]
         for p_name, p_typ in sym.params.items():
             lines.append(f"(declare-const {p_name} {_smt_sort(p_typ)})")
@@ -250,38 +305,66 @@ class WPVerifier:
         lines.extend(extra_decls)
         lines.append(f"(assert (not {vc_formula}))")
         lines.append("(check-sat)")
-        lines.append("(get-model)")
         smt_script = "\n".join(lines)
 
-        status, model = run_z3(smt_script)
-        return VCResult(function_name=fn.name, status=status, smt2_script=smt_script, model=model)
+        status, output = run_z3(smt_script)
+        return VCResult(
+            function_name=fn.name,
+            status=status,
+            smt2_script=smt_script,
+            model=output if status == "sat" else None,
+            reason=output if status == "unknown" else None,
+        )
+
+    def _unsupported_result(self, fn: FunctionDef, reason: str) -> VCResult:
+        return VCResult(
+            function_name=fn.name,
+            status="unknown",
+            smt2_script=f"; Verification skipped: {reason}",
+            reason=reason,
+        )
 
 
 def run_z3(smt2_script: str) -> Tuple[str, Optional[str]]:
     try:
         import z3
-        solver = z3.Solver()
-        clean_lines = [l for l in smt2_script.splitlines() if l.strip() not in ("(check-sat)", "(get-model)")]
-        solver.from_string("\n".join(clean_lines))
-        res = solver.check()
-        if res == z3.unsat:
-            return "unsat", None
-        if res == z3.sat:
-            return "sat", str(solver.model())
-        return "unknown", None
     except ImportError:
-        pass
+        z3 = None
+
+    if z3 is not None:
+        try:
+            solver = z3.Solver()
+            clean_lines = [l for l in smt2_script.splitlines() if l.strip() not in ("(check-sat)", "(get-model)")]
+            solver.from_string("\n".join(clean_lines))
+            res = solver.check()
+            if res == z3.unsat:
+                return "unsat", None
+            if res == z3.sat:
+                return "sat", str(solver.model())
+            return "unknown", str(solver.reason_unknown())
+        except z3.Z3Exception as exc:
+            return "unknown", f"Z3 error: {exc}"
 
     z3_bin = shutil.which("z3")
     if z3_bin:
-        proc = subprocess.run([z3_bin, "-in"], input=smt2_script, text=True, capture_output=True)
+        query_script = "\n".join(
+            line for line in smt2_script.splitlines() if line.strip() != "(get-model)"
+        )
+        proc = subprocess.run([z3_bin, "-in"], input=query_script, text=True, capture_output=True)
         out_lines = [l.strip() for l in proc.stdout.splitlines() if l.strip()]
         if out_lines:
             first = out_lines[0]
             if first == "unsat":
                 return "unsat", None
             if first == "sat":
-                return "sat", "\n".join(out_lines[1:])
-        return "unknown", proc.stderr
+                model_proc = subprocess.run(
+                    [z3_bin, "-in"],
+                    input=f"{query_script}\n(get-model)\n",
+                    text=True,
+                    capture_output=True,
+                )
+                model_lines = [line.strip() for line in model_proc.stdout.splitlines() if line.strip()]
+                return "sat", "\n".join(model_lines[1:]) if len(model_lines) > 1 else None
+        return "unknown", proc.stderr or "Z3 did not return sat/unsat"
 
     return "z3_missing", None

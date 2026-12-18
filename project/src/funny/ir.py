@@ -639,7 +639,7 @@ def optimize_basic_block(instrs: List[IRInstr]) -> List[IRInstr]:
             invalidate(ins.dst)
             if isinstance(opnd, ConstOp):
                 if ins.op == "-":
-                    c = ConstOp(-opnd.value, is_bool=False)
+                    c = ConstOp(_wrap_int32(-opnd.value), is_bool=False)
                 else:
                     c = ConstOp(0 if opnd.value else 1, is_bool=True)
                 const_env[ins.dst] = c
@@ -772,18 +772,30 @@ def optimize_basic_block(instrs: List[IRInstr]) -> List[IRInstr]:
     return cleaned
 
 
+def _wrap_int32(value: int) -> int:
+    return ((value + (1 << 31)) % (1 << 32)) - (1 << 31)
+
+
+def _truncating_division(dividend: int, divisor: int) -> int:
+    if dividend == -(1 << 31) and divisor == -1:
+        return -(1 << 31)
+    quotient = abs(dividend) // abs(divisor)
+    return -quotient if (dividend < 0) != (divisor < 0) else quotient
+
+
 def _eval_const_binop(op: str, l: ConstOp, r: ConstOp) -> Optional[ConstOp]:
     a, b = l.value, r.value
     if op == "+":
-        return ConstOp(a + b)
+        return ConstOp(_wrap_int32(a + b))
     if op == "-":
-        return ConstOp(a - b)
+        return ConstOp(_wrap_int32(a - b))
     if op == "*":
-        return ConstOp(a * b)
+        return ConstOp(_wrap_int32(a * b))
     if op == "/" and b != 0:
-        return ConstOp(int(a / b))
+        return ConstOp(_truncating_division(a, b))
     if op == "%" and b != 0:
-        return ConstOp(a - int(a / b) * b)
+        quotient = _truncating_division(a, b)
+        return ConstOp(_wrap_int32(a - quotient * b))
     if op == "==":
         return ConstOp(1 if a == b else 0, is_bool=True)
     if op == "!=":

@@ -7,7 +7,7 @@ JVM Bytecode Code Generator for Funny IR (Final Checkpoint + Bonus POJO Tuple AB
   - `bool` -> `Z` (JVM boolean, 0/1 on operand stack)
   - `int[]` / `array<int>` -> `Lfunny/runtime/ImmutableIntArray;`
 - Multi-value returns:
-  - Default ABI (Mandatory): returns `int[]` (`[I`) for homogeneous int/bool tuples, or `Object[]` (`[Ljava/lang/Object;`) if mixed with arrays!
+  - Default ABI (Mandatory): returns `int[]` (`[I`) for int/bool tuples; mixed tuples require the opt-in POJO ABI.
   - Bonus ABI (`--pojo-returns`): generates dedicated POJO/Record classes (`<Module>$Tuple_<fn>`) with `public final` fields `f0`, `f1`, ... and unpacks fields at call sites!
 - Runtime `assert` / `assume` (`--runtime-asserts`): emits predicate evaluation and throws `java/lang/AssertionError` if false.
 """
@@ -81,10 +81,13 @@ class JVMCodeGenerator:
         if self.use_pojo_returns:
             cls = self._ensure_pojo_class(fn_name, ret_types)
             return f"L{cls};"
-        # Mandatory ABI: int[] for scalar returns, Object[] if mixed with ImmutableIntArray
+        # Mandatory ABI represents scalar tuple values as int[]; typed mixed tuples use the POJO extension.
         if all(t in (TYPE_INT, TYPE_BOOL) for t in ret_types):
             return "[I"
-        return "[Ljava/lang/Object;"
+        raise ValueError(
+            "The default multi-return ABI supports only int/bool values; "
+            "use --pojo-returns for tuples containing arrays"
+        )
 
     def _method_descriptor(self, fn: IRFunction) -> str:
         params_desc = "".join(pt.jvm_descriptor() for _, pt in fn.params)
@@ -114,6 +117,7 @@ class JVMCodeGenerator:
         )
 
     def _compile_function(self, cb: ClassFileBuilder, fn: IRFunction):
+        method_descriptor = self._method_descriptor(fn)
         slot_map: Dict[str, int] = {}
         next_slot = 0
         for p_name, _ in fn.params:
@@ -160,6 +164,10 @@ class JVMCodeGenerator:
                 store_var(ins.dst)
 
             elif isinstance(ins, IRUnOp):
+                if ins.op == "-" and isinstance(ins.operand, ConstOp) and ins.operand.value == (1 << 31):
+                    b.emit_iconst(-(1 << 31))
+                    store_var(ins.dst)
+                    continue
                 load_op(ins.operand)
                 if ins.op == "-":
                     b.emit("ineg")
@@ -317,13 +325,7 @@ class JVMCodeGenerator:
                                 b.emit("iaload")
                                 store_var(dst)
                         else:
-                            for idx, (dst, r_typ) in enumerate(zip(ins.dsts, ins.return_types)):
-                                b.emit_load(scratch_tuple_slot, "ref")
-                                b.emit_iconst(idx)
-                                b.emit("aaload")
-                                if r_typ == TYPE_INT_ARRAY:
-                                    b.emit_invoke("invokestatic", "funny/runtime/ImmutableIntArray", "copyOf", "(Lfunny/runtime/ImmutableIntArray;)Lfunny/runtime/ImmutableIntArray;")
-                                store_var(dst)
+                            raise ValueError("Mixed tuple returns require --pojo-returns")
 
             elif isinstance(ins, IRRuntimeAssert):
                 assert_counter += 1
@@ -367,25 +369,13 @@ class JVMCodeGenerator:
                                 b.emit("iastore")
                             b.emit("areturn")
                         else:
-                            # Mixed tuple via Object[]
-                            b.emit_iconst(len(ins.values))
-                            b.emit_anewarray("java/lang/Object")
-                            for idx, (val, r_typ) in enumerate(zip(ins.values, fn.return_types)):
-                                b.emit("dup")
-                                b.emit_iconst(idx)
-                                load_op(val)
-                                if r_typ in (TYPE_INT, TYPE_BOOL):
-                                    box_desc = "(Z)Ljava/lang/Boolean;" if r_typ == TYPE_BOOL else "(I)Ljava/lang/Integer;"
-                                    box_cls = "java/lang/Boolean" if r_typ == TYPE_BOOL else "java/lang/Integer"
-                                    b.emit_invoke("invokestatic", box_cls, "valueOf", box_desc)
-                                b.emit("aastore")
-                            b.emit("areturn")
+                            raise ValueError("Mixed tuple returns require --pojo-returns")
 
         code_bytes, j_lines = b.finalize()
         # ACC_PUBLIC | ACC_STATIC = 0x0009
         cb.add_method(
             name=fn.name,
-            descriptor=self._method_descriptor(fn),
+            descriptor=method_descriptor,
             access_flags=0x0009,
             max_locals=total_locals + 2,
             code_bytes=code_bytes,

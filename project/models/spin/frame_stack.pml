@@ -9,6 +9,8 @@
 #define ADDR_MAIN 0
 #define ADDR_F1   1
 #define ADDR_F2   2
+#define ADDR_F1_RETURN 3
+#define ADDR_DONE 4
 
 int sp = 0;            /* указатель вершины кадра (0..MAX_FRAMES) */
 int depth = 0;         /* текущая глубина стека вызовов */
@@ -19,51 +21,57 @@ bool underflow_err = false;
 bool returned_ok = false;
 
 active proctype FrameMachine() {
-    int steps = 0;
-    int next_addr = ADDR_F1;
     do
-    :: steps < 6 ->
-        steps++;
+    :: pc == ADDR_MAIN ->
         if
-        :: (pc == ADDR_MAIN || pc == ADDR_F1) ->
-            if
-            :: (pc == ADDR_MAIN) -> next_addr = ADDR_F1;
-            :: else -> next_addr = ADDR_F2;
-            fi;
-            /* Попытка push нового кадра */
-            if
-            :: (depth >= MAX_DEPTH || sp >= MAX_FRAMES) ->
-                overflow_err = true;
-                break;
-            :: else ->
-                ret_stack[sp] = next_addr;
-                sp++;
-                depth++;
-                pc = next_addr;
-            fi;
+        :: (depth >= MAX_DEPTH || sp >= MAX_FRAMES) ->
+            overflow_err = true;
+            break;
         :: else ->
-            /* Возврат из текущего кадра */
-            if
-            :: (sp <= 0 || depth <= 0) ->
-                underflow_err = true;
-                break;
-            :: else ->
-                sp--;
-                depth--;
-                pc = ret_stack[sp];
-                if
-                :: (depth == 0 && pc == ADDR_F1) ->
-                    returned_ok = true;
-                :: else -> skip;
-                fi;
-            fi;
+            ret_stack[sp] = ADDR_DONE;
+            sp++;
+            depth++;
+            pc = ADDR_F1;
         fi;
-    :: else -> break;
+    :: pc == ADDR_F1 ->
+        if
+        :: (depth >= MAX_DEPTH || sp >= MAX_FRAMES) ->
+            overflow_err = true;
+            break;
+        :: else ->
+            ret_stack[sp] = ADDR_F1_RETURN;
+            sp++;
+            depth++;
+            pc = ADDR_F2;
+        fi;
+    :: pc == ADDR_F2 ->
+        if
+        :: (sp <= 0 || depth <= 0) ->
+            underflow_err = true;
+            break;
+        :: else ->
+            sp--;
+            depth--;
+            pc = ret_stack[sp];
+        fi;
+    :: pc == ADDR_F1_RETURN ->
+        if
+        :: (sp <= 0 || depth <= 0) ->
+            underflow_err = true;
+            break;
+        :: else ->
+            sp--;
+            depth--;
+            pc = ret_stack[sp];
+        fi;
+    :: pc == ADDR_DONE ->
+        returned_ok = true;
+        break;
     od;
 }
 
 /* Safety 1: длина стека не превышает MaxDepth */
-ltl stack_bound { [](depth <= MAX_DEPTH) }
+ltl stack_bound { [](depth >= 0 && depth <= MAX_DEPTH && !overflow_err && !underflow_err) }
 
 /* Safety 2: нет выхода за границы массива кадров и отрицательного указателя */
 ltl frame_bounds { [](sp >= 0 && sp <= MAX_FRAMES && !overflow_err && !underflow_err) }

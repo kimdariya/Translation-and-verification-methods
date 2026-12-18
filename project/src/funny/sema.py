@@ -1,9 +1,8 @@
 """
 Semantic Analyzer & Type Checker for the Funny Language (T1).
 Enforces:
-- Direct reassignment to parameters is allowed inside loops (`in_loop=True`, e.g. `n = n - 1`),
-  disallowed outside loops (`in_loop=False`), while mutating an array parameter via indexing
-  (`a[i] = v` desugared from index assignment) always raises SemanticError
+- Parameters are read-only, including assignments inside loops; mutating an array parameter via indexing
+  (`a[i] = v` desugared from index assignment) also raises SemanticError
 - Consistent local variable types
 - Type checking for arithmetic, comparisons, boolean logic, arrays, calls, length(a), and contracts
 - Single-value requirement when a function call is used inside an expression
@@ -43,9 +42,15 @@ class FunctionSymbolTable:
     return_types: List[FunnyType] = field(default_factory=list)
 
 
-def _normalize_type(t: FunnyType) -> FunnyType:
+def _normalize_type(t: FunnyType, line: int = 1, col: int = 1) -> FunnyType:
     if t.name == "array":
-        return TYPE_INT_ARRAY
+        if t.elem_type == TYPE_INT:
+            return TYPE_INT_ARRAY
+        raise SemanticError(
+            f"Only array<int> is supported, got {t}",
+            line,
+            col,
+        )
     return t
 
 
@@ -60,8 +65,8 @@ class SemanticAnalyzer:
                 raise SemanticError(f"Duplicate function '{fn.name}'", fn.line, fn.col)
             self.functions[fn.name] = FunctionSignature(
                 name=fn.name,
-                param_types=[_normalize_type(p.typ) for p in fn.params],
-                return_types=[_normalize_type(r.typ) for r in fn.returns],
+                param_types=[_normalize_type(p.typ, p.line, p.col) for p in fn.params],
+                return_types=[_normalize_type(r.typ, r.line, r.col) for r in fn.returns],
             )
 
         tables: Dict[str, FunctionSymbolTable] = {}
@@ -72,17 +77,17 @@ class SemanticAnalyzer:
     def analyze_function(self, fn: FunctionDef) -> FunctionSymbolTable:
         sym = FunctionSymbolTable(
             func_name=fn.name,
-            return_types=[_normalize_type(r.typ) for r in fn.returns],
+            return_types=[_normalize_type(r.typ, r.line, r.col) for r in fn.returns],
         )
         for p in fn.params:
-            norm_t = _normalize_type(p.typ)
+            norm_t = _normalize_type(p.typ, p.line, p.col)
             if p.name in sym.params:
                 raise SemanticError(f"Duplicate parameter '{p.name}'", p.line, p.col)
             sym.params[p.name] = norm_t
 
         for r in fn.returns:
             if r.name:
-                norm_r = _normalize_type(r.typ)
+                norm_r = _normalize_type(r.typ, r.line, r.col)
                 if r.name in sym.params:
                     raise SemanticError(f"Return name '{r.name}' conflicts with parameter", r.line, r.col)
                 sym.locals[r.name] = norm_r
@@ -101,7 +106,7 @@ class SemanticAnalyzer:
         for stmt in fn.body:
             if isinstance(stmt, ReturnStmt):
                 has_explicit_return = True
-            self.check_stmt(stmt, sym, in_loop=False)
+            self.check_stmt(stmt, sym)
 
         if not has_explicit_return and fn.returns:
             for r in fn.returns:
@@ -118,7 +123,7 @@ class SemanticAnalyzer:
 
         return sym
 
-    def check_stmt(self, stmt: Stmt, sym: FunctionSymbolTable, in_loop: bool = False):
+    def check_stmt(self, stmt: Stmt, sym: FunctionSymbolTable):
         if isinstance(stmt, AssignStmt):
             for target in stmt.targets:
                 if target in sym.params:
@@ -127,11 +132,10 @@ class SemanticAnalyzer:
                             f"Cannot mutate array parameter '{target}' (parameters are read-only)",
                             stmt.line, stmt.col
                         )
-                    if not in_loop:
-                        raise SemanticError(
-                            f"Cannot assign to read-only parameter '{target}'",
-                            stmt.line, stmt.col
-                        )
+                    raise SemanticError(
+                        f"Cannot assign to read-only parameter '{target}'",
+                        stmt.line, stmt.col
+                    )
 
             if len(stmt.values) == 1 and isinstance(stmt.values[0], CallExpr) and stmt.values[0].callee != "length":
                 call = stmt.values[0]
@@ -165,9 +169,9 @@ class SemanticAnalyzer:
             if cond_t != TYPE_BOOL:
                 raise SemanticError(f"If condition must be bool, got {cond_t}", stmt.cond.line, stmt.cond.col)
             for s in stmt.then_body:
-                self.check_stmt(s, sym, in_loop=in_loop)
+                self.check_stmt(s, sym)
             for s in stmt.else_body:
-                self.check_stmt(s, sym, in_loop=in_loop)
+                self.check_stmt(s, sym)
             return
 
         if isinstance(stmt, WhileStmt):
@@ -179,7 +183,7 @@ class SemanticAnalyzer:
                 if inv_t != TYPE_BOOL:
                     raise SemanticError(f"Loop invariant must be bool, got {inv_t}", inv.line, inv.col)
             for s in stmt.body:
-                self.check_stmt(s, sym, in_loop=True)
+                self.check_stmt(s, sym)
             return
 
         if isinstance(stmt, ReturnStmt):
@@ -225,7 +229,7 @@ class SemanticAnalyzer:
             return
 
     def _bind_or_check_var(self, name: str, typ: FunnyType, sym: FunctionSymbolTable, line: int, col: int):
-        norm = _normalize_type(typ)
+        norm = _normalize_type(typ, line, col)
         if name in sym.params:
             prev = sym.params[name]
             if prev != norm:
@@ -264,6 +268,12 @@ class SemanticAnalyzer:
         if isinstance(expr, int):
             return TYPE_INT
         if isinstance(expr, IntLit):
+            if not -(1 << 31) <= expr.value <= (1 << 31) - 1:
+                raise SemanticError(
+                    f"Integer literal {expr.value} is outside the signed 32-bit range",
+                    expr.line,
+                    expr.col,
+                )
             expr.inferred_type = TYPE_INT
             return TYPE_INT
 
@@ -332,7 +342,11 @@ class SemanticAnalyzer:
             return TYPE_INT_ARRAY
 
         if isinstance(expr, UnaryOp):
-            op_t = self.check_expr(expr.operand, sym, allow_old=allow_old)
+            if expr.op == "-" and isinstance(expr.operand, IntLit) and expr.operand.value == (1 << 31):
+                expr.operand.inferred_type = TYPE_INT
+                op_t = TYPE_INT
+            else:
+                op_t = self.check_expr(expr.operand, sym, allow_old=allow_old)
             if expr.op == "-":
                 if op_t != TYPE_INT:
                     raise SemanticError(f"Unary '-' requires int, got {op_t}", getattr(expr, 'line', 1), getattr(expr, 'col', 1))
@@ -398,7 +412,7 @@ class SemanticAnalyzer:
             sub_sym = FunctionSymbolTable(
                 func_name=sym.func_name,
                 params=dict(sym.params),
-                locals={**sym.locals, expr.var_name: _normalize_type(expr.var_type)},
+                locals={**sym.locals, expr.var_name: _normalize_type(expr.var_type, expr.line, expr.col)},
                 return_types=list(sym.return_types),
             )
             body_t = self.check_expr(expr.body, sub_sym, allow_old=allow_old)
